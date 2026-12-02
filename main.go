@@ -58,6 +58,7 @@ func main() {
 		Users:   users.New(queries, db, jwtSecret),
 		Market:  market.New(queries),
 		Trading: tradingService,
+		Live:    live,
 	}
 
 	// Profiling on its own port, off unless PPROF_ADDR is set. The API uses

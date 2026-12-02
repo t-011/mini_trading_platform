@@ -72,7 +72,7 @@ func TestBotsMakeAMarket(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	config := MarketMakerConfig{Levels: 3, LevelQty: 5, HalfSpread: 5, Step: 5, Skew: 1}
+	config := MarketMakerConfig{Levels: 3, LevelQty: 5, HalfSpread: 5, Step: 5, Skew: 5}
 	maker := NewMarketMaker(broker, makerID, stockID, 10_000, 1_000, config)
 	if err := maker.Step(ctx); err != nil {
 		t.Fatal(err)

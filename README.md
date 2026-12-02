@@ -60,6 +60,8 @@ curl -s -X POST $API/v1/backtests -H "Authorization: Bearer $TOKEN" \
 
 Prices for the public stocks (AAPL, MSFT, NVDA, AMZN, GOOGL, SPY) need free Alpaca keys in `.env`: `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`. On the first start the API loads a year of one-minute bars, then refreshes them every minute.
 
+The web app lives in [web/](web/README.md): `cd web && npm install && npm run dev`, then open http://localhost:3000.
+
 `docker compose down -v` wipes the database and the engine's logs. Wipe both together, because order ids come from Postgres and the engine replays its log on startup.
 
 ## Tests
@@ -83,6 +85,7 @@ internal/marketdata/ live price hub and the Alpaca price feed
 internal/bots/       market-maker and noise-trader bots on our exchange
 internal/backtest/   strategies, the simulator, the job queue and its workers
 cmd/backtester/      the backtest worker process
+web/                 Next.js web app: landing page, auth, trading dashboard
 sql/schema/          goose migrations
 sql/queries/         sqlc queries (generated code in internal/database/)
 ```

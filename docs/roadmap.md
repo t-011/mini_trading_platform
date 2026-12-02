@@ -14,6 +14,7 @@ The project is a work in progress. This page lists what's done, what's next, and
 - Live prices over a WebSocket, with one-minute bars for `MINI` built from its fills
 - Prices for the public stocks from Alpaca
 - Backtests on queued workers: buy and hold, moving-average cross, RSI
+- Web app: landing page, sign in and up, trading dashboard, live charts and tape, backtests
 
 ## Next
 
@@ -51,4 +52,5 @@ Broker:
 
 API:
 
-- No rate limiting or request body size limit.
+- No rate limiting or request body size limit. Sign-in has no brute-force protection.
+- Passwords need 8+ characters only in the web app. The API accepts any non-empty password.

@@ -9,6 +9,10 @@ SELECT * FROM stocks
 SELECT * FROM stocks
     WHERE id = $1;
     
+-- name: GetStockBySymbol :one
+SELECT * FROM stocks
+    WHERE symbol = $1 AND exchange = $2;
+
 -- name: ListStocksNotOnExchange :many
 SELECT * FROM stocks
     WHERE exchange <> $1

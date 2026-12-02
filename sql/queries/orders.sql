@@ -38,3 +38,8 @@ UPDATE orders SET status = 'rejected' WHERE id = $1;
 SELECT COALESCE(SUM(qty - filled - canceled), 0)::bigint
     FROM orders
     WHERE user_id = $1 AND stock_id = $2 AND side = 'sell' AND status = 'open';
+
+-- name: ListOpenOrders :many
+SELECT * FROM orders
+    WHERE user_id = $1 AND stock_id = $2 AND status = 'open'
+    ORDER BY id;

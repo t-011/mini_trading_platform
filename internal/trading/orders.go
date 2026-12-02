@@ -133,6 +133,10 @@ func (s *Service) CancelOrder(ctx context.Context, userID uuid.UUID, orderID int
 	return canceled, nil
 }
 
+func (s *Service) OpenOrders(ctx context.Context, userID, stockID uuid.UUID) ([]database.Order, error) {
+	return s.db.ListOpenOrders(ctx, database.ListOpenOrdersParams{UserID: userID, StockID: stockID})
+}
+
 func (s *Service) ListOrders(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]database.Order, error) {
 	return s.db.ListOrdersByUser(ctx, database.ListOrdersByUserParams{UserID: userID, Limit: limit, Offset: offset})
 }

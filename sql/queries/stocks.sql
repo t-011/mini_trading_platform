@@ -9,3 +9,7 @@ SELECT * FROM stocks
 SELECT * FROM stocks
     WHERE id = $1;
     
+-- name: ListStocksNotOnExchange :many
+SELECT * FROM stocks
+    WHERE exchange <> $1
+    ORDER BY symbol;

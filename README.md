@@ -4,6 +4,10 @@
 
 A small stock trading platform with its own exchange. A Go API acts as the broker: it handles accounts, cash, risk checks and Postgres. A C++ matching engine acts as the exchange. The two talk over lock-free ring buffers in shared memory.
 
+![Demo: sign up, trade MINI against the market-maker bots, cancel a resting order, view a public stock and run a backtest](docs/media/demo.gif)
+
+A one-minute tour of the web app, recorded against the real stack: no mocks. There's also an [MP4 version](docs/media/demo.mp4).
+
 ```mermaid
 flowchart LR
     client[HTTP client] -->|REST + JWT| api[Go API<br/>the broker]

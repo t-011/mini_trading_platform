@@ -20,3 +20,12 @@ coverage.*
 
 me
 *.dSYM
+
+# Verification runs (.claude/skills/verify-mini-trading)
+/.verify/
+/.playwright-mcp/
+/formal/tlc.out
+
+# Editor and agent config (local)
+/.vscode/
+/.claude/

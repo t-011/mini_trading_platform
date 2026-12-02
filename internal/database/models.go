@@ -6,6 +6,7 @@ package database
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,6 +17,19 @@ type Account struct {
 	UserID    uuid.UUID
 	Cash      int64
 	UpdatedAt time.Time
+}
+
+type Backtest struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	StockID    uuid.UUID
+	Params     json.RawMessage
+	Status     string
+	Result     json.RawMessage
+	Error      string
+	CreatedAt  time.Time
+	StartedAt  sql.NullTime
+	FinishedAt sql.NullTime
 }
 
 type Bars1min struct {

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
+	"github.com/t-011/mini_trading_platform/internal/marketdata"
 )
 
 // ExchangeName marks the stocks traded on our own exchange (stocks.exchange).
@@ -228,14 +229,22 @@ func (s *Service) applyAnswer(ctx context.Context, order database.Order, events 
 	qtx := s.db.WithTx(tx)
 
 	result := OrderResult{Trades: []database.Trade{}}
+	var prints []marketdata.Message
+	now := time.Now()
 	for _, event := range events {
 		switch event.Type {
 		case exchange.EvFill:
-			takerTrade, err := applyFill(ctx, qtx, order.StockID, event)
+			takerTrade, err := applyFill(ctx, qtx, order.StockID, event, now)
 			if err != nil {
 				return OrderResult{}, err
 			}
 			result.Trades = append(result.Trades, takerTrade)
+			prints = append(prints, marketdata.TradeMessage(order.StockID, marketdata.Trade{
+				Price: event.Price,
+				Qty:   event.Qty / unitsPerShare,
+				Side:  order.Side,
+				Time:  now,
+			}))
 		case exchange.EvRejected:
 			// The engine rejects before matching, so nothing was filled.
 			if err := qtx.RejectOrder(ctx, order.ID); err != nil {
@@ -256,13 +265,16 @@ func (s *Service) applyAnswer(ctx context.Context, order database.Order, events 
 	if err := tx.Commit(); err != nil {
 		return OrderResult{}, fmt.Errorf("commit: %w", err)
 	}
+	for _, msg := range prints {
+		s.tape.Publish(msg)
+	}
 	return result, nil
 }
 
 // applyFill records one match for both orders in it (the taker's and the
 // resting maker's): a trade row each, their filled count, and the cash.
 // Returns the taker's trade.
-func applyFill(ctx context.Context, qtx *database.Queries, stockID uuid.UUID, fill exchange.Event) (database.Trade, error) {
+func applyFill(ctx context.Context, qtx *database.Queries, stockID uuid.UUID, fill exchange.Event, now time.Time) (database.Trade, error) {
 	shares := fill.Qty / unitsPerShare
 	var takerTrade database.Trade
 	for _, orderID := range []uint64{fill.OrderID, fill.MakerID} {
@@ -294,6 +306,15 @@ func applyFill(ctx context.Context, qtx *database.Queries, stockID uuid.UUID, fi
 		if orderID == fill.OrderID {
 			takerTrade = trade
 		}
+	}
+	err := qtx.AddTradeToBar(ctx, database.AddTradeToBarParams{
+		StockID: stockID,
+		Price:   fill.Price,
+		Shares:  shares,
+		Minute:  now.Truncate(time.Minute),
+	})
+	if err != nil {
+		return database.Trade{}, fmt.Errorf("update bar: %w", err)
 	}
 	return takerTrade, nil
 }

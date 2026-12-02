@@ -19,6 +19,7 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
 	"github.com/t-011/mini_trading_platform/internal/exchange/exchangetest"
+	"github.com/t-011/mini_trading_platform/internal/marketdata"
 )
 
 // openTestDB connects to DB_URL, skipping the test without it.
@@ -121,7 +122,7 @@ func TestMoneyConservedUnderConcurrency(t *testing.T) {
 			userIDs = append(userIDs, newTestUser(t, conn, startingCash, 0))
 		}
 	}
-	service := New(database.New(conn), conn, exchanges)
+	service := New(database.New(conn), conn, exchanges, marketdata.NewHub())
 
 	// Each worker trades as one user with its own fixed seed, so a failing
 	// run's order stream can be replayed (the interleaving can't). A worker
@@ -256,7 +257,7 @@ func TestConcurrentSellsCannotOversell(t *testing.T) {
 
 	stockID, symbol, client := newTestStock(t, conn)
 	userID := newTestUser(t, conn, 0, 5, stockID)
-	service := New(database.New(conn), conn, map[string]*exchange.Client{symbol: client})
+	service := New(database.New(conn), conn, map[string]*exchange.Client{symbol: client}, marketdata.NewHub())
 
 	// open the connections up front so the sells race each other, not the dialing
 	conn.SetMaxIdleConns(sellers)

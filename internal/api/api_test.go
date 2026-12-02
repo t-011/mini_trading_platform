@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/t-011/mini_trading_platform/internal/auth"
+	"github.com/t-011/mini_trading_platform/internal/backtest"
 	"github.com/t-011/mini_trading_platform/internal/market"
 	"github.com/t-011/mini_trading_platform/internal/trading"
 	"github.com/t-011/mini_trading_platform/internal/users"
@@ -113,6 +114,7 @@ func TestMalformedJSONBody(t *testing.T) {
 		{"signup", http.MethodPost, "/v1/users", false},
 		{"login", http.MethodPost, "/v1/login", false},
 		{"place order", http.MethodPost, "/v1/orders", true},
+		{"submit backtest", http.MethodPost, "/v1/backtests", true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -156,6 +158,12 @@ func TestRespondWithServiceError(t *testing.T) {
 		{trading.ErrNotTradable, http.StatusUnprocessableEntity},
 		{trading.ErrOrderNotOpen, http.StatusConflict},
 		{trading.ErrExchangeDown, http.StatusServiceUnavailable},
+		{backtest.ErrBadStrategy, http.StatusBadRequest},
+		{backtest.ErrBadInterval, http.StatusBadRequest},
+		{backtest.ErrBadRange, http.StatusBadRequest},
+		{backtest.ErrBadCash, http.StatusBadRequest},
+		{backtest.ErrStockNotFound, http.StatusNotFound},
+		{backtest.ErrNotFound, http.StatusNotFound},
 		{fmt.Errorf("place order: %w", trading.ErrInsufficientFunds), http.StatusUnprocessableEntity}, // wrapped
 	}
 	for _, test := range tests {

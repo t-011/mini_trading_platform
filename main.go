@@ -14,6 +14,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"github.com/t-011/mini_trading_platform/internal/api"
+	"github.com/t-011/mini_trading_platform/internal/backtest"
 	"github.com/t-011/mini_trading_platform/internal/bots"
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
@@ -77,10 +78,11 @@ func main() {
 	cfg := api.Config{
 		JwtSecret: jwtSecret,
 
-		Users:   users.New(queries, db, jwtSecret),
-		Market:  market.New(queries),
-		Trading: tradingService,
-		Live:    live,
+		Users:     users.New(queries, db, jwtSecret),
+		Market:    market.New(queries),
+		Trading:   tradingService,
+		Backtests: backtest.NewService(queries),
+		Live:      live,
 	}
 
 	// Profiling on its own port, off unless PPROF_ADDR is set. The API uses

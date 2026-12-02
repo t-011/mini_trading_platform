@@ -42,7 +42,7 @@ TOKEN=$(curl -s -X POST $API/v1/login -d '{"Email":"a@example.com","Password":"p
 
 MINI=$(curl -s "$API/v1/stocks?search=MINI" | jq -r '.Stocks[0].ID')
 
-# Buy 10 MINI at $100.00 limit. Nobody is selling, so it rests on the book.
+# Buy 10 MINI at a $100.00 limit. It rests on the book unless a bot is selling at or below that.
 curl -s -X POST $API/v1/orders -H "Authorization: Bearer $TOKEN" \
   -d "{\"StockID\":\"$MINI\",\"Side\":\"buy\",\"Quantity\":\"10\",\"Price\":10000}"
 
@@ -50,7 +50,7 @@ curl -s $API/v1/cash -H "Authorization: Bearer $TOKEN"                  # 990000
 curl -s -X DELETE $API/v1/orders/1 -H "Authorization: Bearer $TOKEN"    # cancel, refunds the reservation
 ```
 
-The book starts empty, so a buy has nothing to fill against until someone sells. Market-maker bots that quote both sides are next on the [roadmap](docs/roadmap.md). Watch the trades live with any WebSocket client on `ws://localhost:8099/v1/stream?stocks=$MINI`.
+Market-maker bots quote both sides of `MINI` around a moving price, and a noise-trader bot takes their quotes now and then, so the stock trades on its own. Watch the trades live with any WebSocket client on `ws://localhost:8099/v1/stream?stocks=$MINI`.
 
 Prices for the public stocks (AAPL, MSFT, NVDA, AMZN, GOOGL, SPY) need free Alpaca keys in `.env`: `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`. On the first start the API loads a year of one-minute bars, then refreshes them every minute.
 
@@ -74,6 +74,7 @@ internal/api/        HTTP handlers and routes
 internal/users/      signup, login, refresh tokens
 internal/market/     stocks and price bars (read-only)
 internal/marketdata/ live price hub and the Alpaca price feed
+internal/bots/       market-maker and noise-trader bots on our exchange
 sql/schema/          goose migrations
 sql/queries/         sqlc queries (generated code in internal/database/)
 ```

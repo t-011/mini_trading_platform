@@ -13,6 +13,7 @@ The project is a work in progress. This page lists what's done, what's next, and
 - Market-maker and noise-trader bots on `MINI`
 - Live prices over a WebSocket, with one-minute bars for `MINI` built from its fills
 - Prices for the public stocks from Alpaca
+- Backtests on queued workers: buy and hold, moving-average cross, RSI
 
 ## Next
 
@@ -20,8 +21,8 @@ The project is a work in progress. This page lists what's done, what's next, and
 
 ## Later
 
-- **Backtesting service.** Users write a strategy, such as a 20-day moving average crossing a 50-day one, and run it on past prices to see returns, drawdown and Sharpe ratio. The work is heavy and bursty, so it runs on queued workers.
 - **More stocks**, each on its own thread and core (`pthread_setaffinity_np`).
+- **Autoscaling backtest workers.** The queue depth (`status = 'queued'`) is the signal. Today you scale by hand with `docker compose up --scale backtester=N`.
 - **Live public prices** from Alpaca's WebSocket instead of polling bars every minute.
 
 ## Known shortcuts
@@ -39,6 +40,7 @@ Bots and market data:
 - The market maker's fair value is a random walk, so `MINI`'s price is simulated.
 - Answers to different orders can reach Postgres in a different order than the engine matched them, so a bar's close can be off by one trade within its minute.
 - The price feed makes one request per public stock per minute. With many stocks it will hit Alpaca's rate limit. Batch symbols per request.
+- A backtest whose worker dies is re-queued after 5 minutes. A job that crashes every worker is re-queued forever.
 
 Broker:
 

@@ -49,6 +49,12 @@ Every fill updates the stock's one-minute bar in the same transaction that recor
 
 Public stocks get their bars from Alpaca's REST API (`internal/marketdata/alpaca`), behind a `Source` interface so another provider can replace it. Every minute the feed asks for each public stock's bars since the newest one stored. The first run goes back a year. It upserts what it gets and publishes the newest bar to the hub.
 
+## Backtests
+
+`POST /v1/backtests` only inserts a `queued` row. The `backtester` service runs workers, `NumCPU` of them per process by default (`BACKTEST_WORKERS` overrides it). Each worker claims the oldest queued job with `UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1)`, so any number of workers and replicas can share the queue without coordination. To add capacity, add replicas.
+
+A job loads the stock's bars at its interval, has the strategy turn the closes into a position for each bar (long or flat), and simulates trading whole shares at those closes. It stores the result as JSON on the row. A worker that dies mid-job leaves the row `running`, and the next idle worker re-queues it after 5 minutes.
+
 ## Concurrency
 
 On the engine side, each stock runs on its own thread with its own book and its own pair of rings. The book has no locks, because only one thread touches it.

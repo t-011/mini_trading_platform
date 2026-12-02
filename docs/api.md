@@ -64,6 +64,41 @@ A buy reserves `Price × Quantity` from cash when you place it. Fills below the 
 
 Order status is one of `open`, `filled`, `canceled` or `rejected`.
 
+## Backtests
+
+All backtest routes need auth. A backtest is queued, and a worker from the `backtester` service runs it, usually within a second.
+
+```http
+POST /v1/backtests
+{"StockID": "<uuid>", "Strategy": {"Kind": "sma_cross", "Fast": 20, "Slow": 50},
+ "From": "2025-01-01", "To": "2025-12-31", "Interval": "day", "Cash": 10000000}
+```
+
+| Strategy `Kind` | Fields | Holds the stock |
+|---|---|---|
+| `buy_and_hold` | | from the first bar |
+| `sma_cross` | `Fast`, `Slow` (1 ≤ Fast < Slow) | from the bar the fast average crosses above the slow one until it crosses back below |
+| `rsi` | `Period` (≥ 2), `Oversold`, `Overbought` (0 < Oversold < Overbought < 100) | from the bar RSI drops below `Oversold` until it rises above `Overbought` |
+
+`Interval` is `minute`, `hour`, `day` (the default) or `week`. `Cash` is in cents and defaults to $100,000. Trades happen at the close of the bar that triggers them, in whole shares, with no fees.
+
+The response is 202 with `{"Backtest": {"ID", "Status": "queued", "Params", "CreatedAt"}}`. Poll it:
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/v1/backtests/{id}` | `{"Backtest": {...}}`. Once `Status` is `done`, it has a `Result`. If it's `failed`, it has an `Error`. |
+| GET | `/v1/backtests?limit=&offset=` | `{"Backtests": [...]}`, newest first, without results |
+
+```json
+"Result": {
+  "Equity": [{"Time": "...", "Value": 10000000}],
+  "Fills":  [{"Time": "...", "Side": "buy", "Price": 12000, "Qty": 833}],
+  "Stats":  {"Return": 0.124, "MaxDrawdown": 0.081, "Sharpe": 1.3, "Trades": 4, "WinRate": 0.75, "BuyHold": 0.09}
+}
+```
+
+`Return`, `MaxDrawdown` and `BuyHold` are fractions: 0.124 means 12.4%. `Trades` counts round trips, and a position still open at the end counts as one. `Sharpe` assumes a risk-free rate of zero and is annualized from the bar spacing. `Equity` has at most 1,000 points.
+
 ## Trades, portfolio, cash
 
 All need auth.
@@ -84,9 +119,9 @@ Errors return `{"Error": "<message>"}`.
 
 | Status | When |
 |---|---|
-| 400 | bad body or field: side, quantity, price, interval, empty note, missing email or password, stream stock ids |
+| 400 | bad body or field: side, quantity, price, interval, empty note, missing email or password, backtest strategy, dates or cash, stream stock ids |
 | 401 | missing or invalid token, wrong email or password |
-| 404 | stock, order or trade not found, or it belongs to another user |
+| 404 | stock, order, trade or backtest not found, or it belongs to another user |
 | 409 | email already registered; cancelling an order that isn't open |
 | 422 | not enough cash or shares; the stock is read-only |
 | 503 | the exchange is down |

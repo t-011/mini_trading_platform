@@ -15,6 +15,7 @@ flowchart LR
     engine -->|append| wal[(MINI.wal)]
     alpaca[Alpaca] -->|1-min bars| api
     api -->|WebSocket| client
+    workers[Backtest workers] <-->|job queue| pg
 ```
 
 Only stocks listed on our exchange can be traded. Right now that's one stock, `MINI`. Other stocks in the database are read-only, for prices and charts.
@@ -50,7 +51,12 @@ curl -s $API/v1/cash -H "Authorization: Bearer $TOKEN"                  # 990000
 curl -s -X DELETE $API/v1/orders/1 -H "Authorization: Bearer $TOKEN"    # cancel, refunds the reservation
 ```
 
-Market-maker bots quote both sides of `MINI` around a moving price, and a noise-trader bot takes their quotes now and then, so the stock trades on its own. Watch the trades live with any WebSocket client on `ws://localhost:8099/v1/stream?stocks=$MINI`.
+Market-maker bots quote both sides of `MINI` around a moving price, and a noise-trader bot takes their quotes now and then, so the stock trades on its own. Watch the trades live with any WebSocket client on `ws://localhost:8099/v1/stream?stocks=$MINI`, and run a strategy on the history:
+
+```sh
+curl -s -X POST $API/v1/backtests -H "Authorization: Bearer $TOKEN" \
+  -d "{\"StockID\":\"$MINI\",\"Strategy\":{\"Kind\":\"sma_cross\",\"Fast\":5,\"Slow\":20},\"From\":\"$(date -u +%F)\",\"To\":\"$(date -u +%F)\",\"Interval\":\"minute\"}"
+```
 
 Prices for the public stocks (AAPL, MSFT, NVDA, AMZN, GOOGL, SPY) need free Alpaca keys in `.env`: `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`. On the first start the API loads a year of one-minute bars, then refreshes them every minute.
 
@@ -75,6 +81,8 @@ internal/users/      signup, login, refresh tokens
 internal/market/     stocks and price bars (read-only)
 internal/marketdata/ live price hub and the Alpaca price feed
 internal/bots/       market-maker and noise-trader bots on our exchange
+internal/backtest/   strategies, the simulator, the job queue and its workers
+cmd/backtester/      the backtest worker process
 sql/schema/          goose migrations
 sql/queries/         sqlc queries (generated code in internal/database/)
 ```

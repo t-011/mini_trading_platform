@@ -10,12 +10,13 @@ The project is a work in progress. This page lists what's done, what's next, and
 - Write-ahead log, with the books rebuilt on restart
 - Docker Compose stack with the engine pinned to its own core
 - Users, JWT auth, stocks, price bars, trade history, notes, portfolio
+- Market-maker and noise-trader bots on `MINI`
 - Live prices over a WebSocket, with one-minute bars for `MINI` built from its fills
 - Prices for the public stocks from Alpaca
 
 ## Next
 
-1. **Market-maker bots.** The books start empty, so nothing trades until someone sells. Bots will quote both sides around a reference price and give users something to trade against.
+1. **Book and quote endpoints.** The engine doesn't publish its book yet, so the stream has trades but no bid and ask.
 
 ## Later
 
@@ -31,8 +32,11 @@ Recovery (details in [recovery.md](recovery.md)):
 - Events can be lost between the engine and Postgres. Add an event journal that Go can re-read by `seq`.
 - An order that never reached the engine stays open with its cash held. Add reconciliation on startup.
 
-Market data:
+Bots and market data:
 
+- Bots run inside the API process, because each ring has exactly one Go producer. They place orders through the same trading service as users.
+- Bots get their starting shares from a seed `buy` trade when their account is created. Nobody sold those shares.
+- The market maker's fair value is a random walk, so `MINI`'s price is simulated.
 - Answers to different orders can reach Postgres in a different order than the engine matched them, so a bar's close can be off by one trade within its minute.
 - The price feed makes one request per public stock per minute. With many stocks it will hit Alpaca's rate limit. Batch symbols per request.
 

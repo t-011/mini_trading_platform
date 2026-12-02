@@ -26,7 +26,7 @@ An `fsync` per request would cost tens of microseconds to milliseconds, dependin
 
 ## Restarts
 
-On startup the engine deletes the old ring files and creates new ones. Go checks about once a second whether its mapped file still has the same inode. When the inode changes, or Go sees a gap in `seq`, the API exits. Compose restarts it, and it dials the new rings, retrying for up to 10 seconds. Until it connects, orders on that stock return `503 exchange unavailable`.
+On startup the engine deletes the old ring files and creates new ones. Go checks about once a second whether its mapped file still has the same inode. When the inode changes, or Go sees a gap in `seq`, the API exits. Restarting only the API is fine: the engine keeps its books and its `seq`, and the new API process drops any answers meant for the old one. Compose restarts it, and it dials the new rings, retrying for up to 10 seconds. Until it connects, orders on that stock return `503 exchange unavailable`.
 
 After the restart, the engine's books match Postgres. Open orders stay open and can be cancelled.
 

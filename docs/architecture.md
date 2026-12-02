@@ -40,7 +40,7 @@ A cancel follows the same path. The engine answers `CANCELED` with the quantity 
 
 On the engine side, each stock runs on its own thread with its own book and its own pair of rings. The book has no locks, because only one thread touches it.
 
-On the Go side, each stock has one writer goroutine and one reader goroutine, so each ring has exactly one producer and one consumer. Answers come back in request order. Go matches them to requests through a FIFO channel and needs no ids in the reply path.
+On the Go side, each stock has one writer goroutine and one reader goroutine, so each ring has exactly one producer and one consumer. Go matches each answer to its request by order id: every event carries the id of the order the request was about. Answers to requests this process never sent are dropped. These are left in the ring when the API restarts while the engine keeps running, for example when compose recreates only the `api` container.
 
 HTTP handlers run concurrently. Two things keep them correct:
 

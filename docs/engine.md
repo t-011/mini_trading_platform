@@ -63,7 +63,7 @@ Messages are fixed-size structs of integers. Neither side parses or allocates.
 
 Price is in cents. Quantity is in 1e-8 shares, the same precision as `NUMERIC(20,8)` in Postgres.
 
-Each request gets zero or more `FILL` events and then exactly one final event. Because answers arrive in request order, Go pairs them with requests FIFO. `seq` counts up per ring, and Go exits if it sees a gap.
+Each request gets zero or more `FILL` events and then exactly one final event. Every event carries the request's order id (for a `FILL`, the taker is the request), and Go pairs answers with requests by that id. `seq` counts up per ring. Go takes the first `seq` it reads as its starting point, because the engine may have been running longer than the API, and it exits if it later sees a gap.
 
 ## Spinning and pinning
 

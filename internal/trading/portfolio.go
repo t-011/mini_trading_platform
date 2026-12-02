@@ -3,6 +3,7 @@ package trading
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -32,6 +33,18 @@ type Portfolio struct {
 
 func (s *Service) GetCash(ctx context.Context, userID uuid.UUID) (int64, error) {
 	return s.db.GetCash(ctx, userID)
+}
+
+func (s *Service) Position(ctx context.Context, userID, stockID uuid.UUID) (int64, error) {
+	qty, err := s.db.GetPosition(ctx, database.GetPositionParams{UserID: userID, StockID: stockID})
+	if err != nil {
+		return 0, err
+	}
+	shares, err := strconv.ParseFloat(qty, 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse position %q: %w", qty, err)
+	}
+	return int64(math.Round(shares)), nil
 }
 
 func (s *Service) ListTrades(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]database.Trade, error) {

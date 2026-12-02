@@ -156,6 +156,51 @@ func (q *Queries) GetReservedShares(ctx context.Context, arg GetReservedSharesPa
 	return column_1, err
 }
 
+const listOpenOrders = `-- name: ListOpenOrders :many
+SELECT id, user_id, stock_id, side, price, qty, filled, canceled, status, created_at FROM orders
+    WHERE user_id = $1 AND stock_id = $2 AND status = 'open'
+    ORDER BY id
+`
+
+type ListOpenOrdersParams struct {
+	UserID  uuid.UUID
+	StockID uuid.UUID
+}
+
+func (q *Queries) ListOpenOrders(ctx context.Context, arg ListOpenOrdersParams) ([]Order, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenOrders, arg.UserID, arg.StockID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Order
+	for rows.Next() {
+		var i Order
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.StockID,
+			&i.Side,
+			&i.Price,
+			&i.Qty,
+			&i.Filled,
+			&i.Canceled,
+			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrdersByUser = `-- name: ListOrdersByUser :many
 SELECT id, user_id, stock_id, side, price, qty, filled, canceled, status, created_at FROM orders
     WHERE user_id = $1

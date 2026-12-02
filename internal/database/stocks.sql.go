@@ -33,6 +33,32 @@ func (q *Queries) GetStockById(ctx context.Context, id uuid.UUID) (Stock, error)
 	return i, err
 }
 
+const getStockBySymbol = `-- name: GetStockBySymbol :one
+SELECT id, symbol, name, exchange, asset_type, currency, created_at, updated_at FROM stocks
+    WHERE symbol = $1 AND exchange = $2
+`
+
+type GetStockBySymbolParams struct {
+	Symbol   string
+	Exchange string
+}
+
+func (q *Queries) GetStockBySymbol(ctx context.Context, arg GetStockBySymbolParams) (Stock, error) {
+	row := q.db.QueryRowContext(ctx, getStockBySymbol, arg.Symbol, arg.Exchange)
+	var i Stock
+	err := row.Scan(
+		&i.ID,
+		&i.Symbol,
+		&i.Name,
+		&i.Exchange,
+		&i.AssetType,
+		&i.Currency,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getStockBySymbolOrName = `-- name: GetStockBySymbolOrName :many
 SELECT id, symbol, name, exchange, asset_type, currency, created_at, updated_at FROM stocks 
     WHERE symbol ILIKE '%' || $3 || '%' OR name ILIKE '%' || $3 || '%'

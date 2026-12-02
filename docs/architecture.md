@@ -36,6 +36,13 @@ sequenceDiagram
 
 A cancel follows the same path. The engine answers `CANCELED` with the quantity it removed, and Go refunds `limit × removed` for a buy. If the order filled first, the engine answers `REJECTED` and the API returns 409.
 
+## Bots
+
+Bots run in the API process and trade through the same trading service as users. They have to: each ring has exactly one Go producer, so nothing outside the API process can send orders to the engine. Each tradable stock gets two bot users when `BOTS=1`. Their emails are `market-maker-<symbol>@bots.mini-exchange` and `noise-trader-<symbol>@bots.mini-exchange`, and they can't log in.
+
+- **The market maker** keeps a fair value that moves as a random walk. It starts at the last price, or $100.00 if the stock has never traded. Every second it quotes three levels on each side, 25 shares each, around the fair value, snapped to a 5-cent grid. It leans its quotes against its inventory: when it holds more shares than it started with, it quotes lower. It only cancels and replaces quotes that changed, which keeps orders from piling up in Postgres.
+- **The noise trader** crosses the spread about once every three seconds, with 1 to 10 shares on a random side, and cancels whatever doesn't fill. Its trades give `MINI` a price history.
+
 ## Market data
 
 Every fill updates the stock's one-minute bar in the same transaction that records it (`bars_1min`, open/high/low/close/volume). After the commit, the fill goes out on an in-memory hub. WebSocket clients on `/v1/stream` subscribe to the stocks they want. The hub never blocks the trading path: a subscriber whose buffer is full is dropped.

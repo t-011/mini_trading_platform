@@ -12,6 +12,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const addTradeToBar = `-- name: AddTradeToBar :exec
+INSERT INTO bars_1min (stock_id, open, high, low, close, volume, timestamp)
+    VALUES ($1, $2, $2, $2, $2,
+            $3, $4)
+    ON CONFLICT (stock_id, timestamp) DO UPDATE
+    SET high = GREATEST(bars_1min.high, EXCLUDED.high),
+        low = LEAST(bars_1min.low, EXCLUDED.low),
+        close = EXCLUDED.close,
+        volume = bars_1min.volume + EXCLUDED.volume
+`
+
+type AddTradeToBarParams struct {
+	StockID uuid.UUID
+	Price   int64
+	Shares  int64
+	Minute  time.Time
+}
+
+func (q *Queries) AddTradeToBar(ctx context.Context, arg AddTradeToBarParams) error {
+	_, err := q.db.ExecContext(ctx, addTradeToBar,
+		arg.StockID,
+		arg.Price,
+		arg.Shares,
+		arg.Minute,
+	)
+	return err
+}
+
 const getBarsByInterval = `-- name: GetBarsByInterval :many
 SELECT date_trunc($1::text, timestamp)::timestamptz AS bucket,
         ((array_agg(open  ORDER BY timestamp ASC ))[1])::bigint AS open,

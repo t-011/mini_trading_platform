@@ -16,6 +16,7 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
 	"github.com/t-011/mini_trading_platform/internal/market"
+	"github.com/t-011/mini_trading_platform/internal/marketdata"
 	"github.com/t-011/mini_trading_platform/internal/trading"
 	"github.com/t-011/mini_trading_platform/internal/users"
 )
@@ -48,12 +49,15 @@ func main() {
 		exchanges[symbol] = client
 	}
 
+	live := marketdata.NewHub()
+	tradingService := trading.New(queries, db, exchanges, live)
+
 	cfg := api.Config{
 		JwtSecret: jwtSecret,
 
 		Users:   users.New(queries, db, jwtSecret),
 		Market:  market.New(queries),
-		Trading: trading.New(queries, db, exchanges),
+		Trading: tradingService,
 	}
 
 	// Profiling on its own port, off unless PPROF_ADDR is set. The API uses

@@ -15,6 +15,7 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
 	"github.com/t-011/mini_trading_platform/internal/exchange/exchangetest"
+	"github.com/t-011/mini_trading_platform/internal/marketdata"
 )
 
 // TestOrderFlow runs orders through a real engine and a real (migrated)
@@ -73,7 +74,9 @@ func TestOrderFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	service := New(database.New(conn), conn, map[string]*exchange.Client{symbol: client})
+	tape := marketdata.NewHub()
+	prints := tape.Subscribe(stockID)
+	service := New(database.New(conn), conn, map[string]*exchange.Client{symbol: client}, tape)
 	cashOf := func(userID uuid.UUID) int64 {
 		cash, err := service.GetCash(ctx, userID)
 		if err != nil {
@@ -101,6 +104,18 @@ func TestOrderFlow(t *testing.T) {
 	}
 	if got := cashOf(seller); got != 4*150 {
 		t.Fatalf("seller cash %d, want %d", got, 4*150)
+	}
+
+	select {
+	case msg := <-prints.C:
+		if msg.Type != "trade" || msg.Trade.Price != 150 || msg.Trade.Qty != 4 || msg.Trade.Side != "buy" {
+			t.Fatalf("tape: %+v %+v", msg, msg.Trade)
+		}
+	default:
+		t.Fatal("no trade on the tape")
+	}
+	if close, err := database.New(conn).GetLatestClose(ctx, stockID); err != nil || close != 150 {
+		t.Fatalf("latest bar close %d %v, want 150", close, err)
 	}
 
 	// the 6 still resting are reserved: the seller can't sell 7 more of their 10

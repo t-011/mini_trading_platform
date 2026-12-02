@@ -15,3 +15,13 @@ SELECT close FROM bars_1min
     WHERE stock_id = $1
     ORDER BY timestamp DESC
 LIMIT 1;
+
+-- name: AddTradeToBar :exec
+INSERT INTO bars_1min (stock_id, open, high, low, close, volume, timestamp)
+    VALUES (sqlc.arg(stock_id), sqlc.arg(price), sqlc.arg(price), sqlc.arg(price), sqlc.arg(price),
+            sqlc.arg(shares), sqlc.arg(minute))
+    ON CONFLICT (stock_id, timestamp) DO UPDATE
+    SET high = GREATEST(bars_1min.high, EXCLUDED.high),
+        low = LEAST(bars_1min.low, EXCLUDED.low),
+        close = EXCLUDED.close,
+        volume = bars_1min.volume + EXCLUDED.volume;

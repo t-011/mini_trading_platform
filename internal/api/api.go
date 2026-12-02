@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 
+	"github.com/t-011/mini_trading_platform/internal/backtest"
 	"github.com/t-011/mini_trading_platform/internal/market"
 	"github.com/t-011/mini_trading_platform/internal/marketdata"
 	"github.com/t-011/mini_trading_platform/internal/trading"
@@ -12,10 +13,11 @@ import (
 type Config struct {
 	JwtSecret string // used by the auth middleware to validate request tokens
 
-	Users   *users.Service
-	Market  *market.Service
-	Trading *trading.Service
-	Live    *marketdata.Hub
+	Users     *users.Service
+	Market    *market.Service
+	Trading   *trading.Service
+	Backtests *backtest.Service
+	Live      *marketdata.Hub
 }
 
 func NewHandler(cfg *Config) http.Handler {
@@ -43,6 +45,10 @@ func NewHandler(cfg *Config) http.Handler {
 	mux.Handle("GET /v1/trades", cfg.middlewareAuth(http.HandlerFunc(cfg.listTrades)))
 	mux.Handle("GET /v1/trades/{id}/notes", cfg.middlewareAuth(http.HandlerFunc(cfg.getNotes)))
 	mux.Handle("POST /v1/trades/{id}/notes", cfg.middlewareAuth(http.HandlerFunc(cfg.addNote)))
+
+	mux.Handle("POST /v1/backtests", cfg.middlewareAuth(http.HandlerFunc(cfg.createBacktest)))
+	mux.Handle("GET /v1/backtests", cfg.middlewareAuth(http.HandlerFunc(cfg.listBacktests)))
+	mux.Handle("GET /v1/backtests/{id}", cfg.middlewareAuth(http.HandlerFunc(cfg.getBacktest)))
 
 	// Portfolio (auth required)
 	mux.Handle("GET /v1/portfolio", cfg.middlewareAuth(http.HandlerFunc(cfg.getPortfolio)))

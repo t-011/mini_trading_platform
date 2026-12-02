@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"log"
@@ -17,6 +18,7 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/exchange"
 	"github.com/t-011/mini_trading_platform/internal/market"
 	"github.com/t-011/mini_trading_platform/internal/marketdata"
+	"github.com/t-011/mini_trading_platform/internal/marketdata/alpaca"
 	"github.com/t-011/mini_trading_platform/internal/trading"
 	"github.com/t-011/mini_trading_platform/internal/users"
 )
@@ -49,8 +51,16 @@ func main() {
 		exchanges[symbol] = client
 	}
 
+	ctx := context.Background()
 	live := marketdata.NewHub()
 	tradingService := trading.New(queries, db, exchanges, live)
+
+	if keyID := os.Getenv("ALPACA_API_KEY_ID"); keyID != "" {
+		source := alpaca.New(keyID, os.Getenv("ALPACA_API_SECRET_KEY"))
+		go marketdata.NewFeed(source, queries, live, trading.ExchangeName).Run(ctx)
+	} else {
+		log.Println("marketdata: ALPACA_API_KEY_ID not set, public stock prices won't update")
+	}
 
 	cfg := api.Config{
 		JwtSecret: jwtSecret,

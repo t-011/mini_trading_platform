@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 const addTradeToBar = `-- name: AddTradeToBar :exec
@@ -104,6 +105,17 @@ func (q *Queries) GetBarsByInterval(ctx context.Context, arg GetBarsByIntervalPa
 	return items, nil
 }
 
+const getLatestBarTime = `-- name: GetLatestBarTime :one
+SELECT COALESCE(max(timestamp), 'epoch')::timestamptz FROM bars_1min WHERE stock_id = $1
+`
+
+func (q *Queries) GetLatestBarTime(ctx context.Context, stockID uuid.UUID) (time.Time, error) {
+	row := q.db.QueryRowContext(ctx, getLatestBarTime, stockID)
+	var column_1 time.Time
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getLatestClose = `-- name: GetLatestClose :one
 SELECT close FROM bars_1min
     WHERE stock_id = $1
@@ -116,4 +128,38 @@ func (q *Queries) GetLatestClose(ctx context.Context, stockID uuid.UUID) (int64,
 	var close int64
 	err := row.Scan(&close)
 	return close, err
+}
+
+const upsertBars = `-- name: UpsertBars :exec
+INSERT INTO bars_1min (stock_id, open, high, low, close, volume, timestamp)
+    SELECT $1::uuid,
+        unnest($2::bigint[]), unnest($3::bigint[]),
+        unnest($4::bigint[]), unnest($5::bigint[]),
+        unnest($6::bigint[]), unnest($7::timestamptz[])
+    ON CONFLICT (stock_id, timestamp) DO UPDATE
+    SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+        close = EXCLUDED.close, volume = EXCLUDED.volume
+`
+
+type UpsertBarsParams struct {
+	StockID    uuid.UUID
+	Opens      []int64
+	Highs      []int64
+	Lows       []int64
+	Closes     []int64
+	Volumes    []int64
+	Timestamps []time.Time
+}
+
+func (q *Queries) UpsertBars(ctx context.Context, arg UpsertBarsParams) error {
+	_, err := q.db.ExecContext(ctx, upsertBars,
+		arg.StockID,
+		pq.Array(arg.Opens),
+		pq.Array(arg.Highs),
+		pq.Array(arg.Lows),
+		pq.Array(arg.Closes),
+		pq.Array(arg.Volumes),
+		pq.Array(arg.Timestamps),
+	)
+	return err
 }

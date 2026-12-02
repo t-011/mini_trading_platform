@@ -77,3 +77,41 @@ func (q *Queries) GetStockBySymbolOrName(ctx context.Context, arg GetStockBySymb
 	}
 	return items, nil
 }
+
+const listStocksNotOnExchange = `-- name: ListStocksNotOnExchange :many
+SELECT id, symbol, name, exchange, asset_type, currency, created_at, updated_at FROM stocks
+    WHERE exchange <> $1
+    ORDER BY symbol
+`
+
+func (q *Queries) ListStocksNotOnExchange(ctx context.Context, exchange string) ([]Stock, error) {
+	rows, err := q.db.QueryContext(ctx, listStocksNotOnExchange, exchange)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Stock
+	for rows.Next() {
+		var i Stock
+		if err := rows.Scan(
+			&i.ID,
+			&i.Symbol,
+			&i.Name,
+			&i.Exchange,
+			&i.AssetType,
+			&i.Currency,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

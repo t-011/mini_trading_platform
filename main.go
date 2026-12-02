@@ -14,6 +14,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"github.com/t-011/mini_trading_platform/internal/api"
+	"github.com/t-011/mini_trading_platform/internal/bots"
 	"github.com/t-011/mini_trading_platform/internal/database"
 	"github.com/t-011/mini_trading_platform/internal/exchange"
 	"github.com/t-011/mini_trading_platform/internal/market"
@@ -22,6 +23,8 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/trading"
 	"github.com/t-011/mini_trading_platform/internal/users"
 )
+
+const miniStartPrice = 100_00
 
 func main() {
 	_ = godotenv.Load()
@@ -54,6 +57,15 @@ func main() {
 	ctx := context.Background()
 	live := marketdata.NewHub()
 	tradingService := trading.New(queries, db, exchanges, live)
+
+	if os.Getenv("BOTS") == "1" {
+		for symbol := range exchanges {
+			setup := bots.Setup{Conn: db, DB: queries, Broker: tradingService, Symbol: symbol, StartPrice: miniStartPrice}
+			if err := bots.Start(ctx, setup); err != nil {
+				log.Printf("bots: %s not started: %v", symbol, err)
+			}
+		}
+	}
 
 	if keyID := os.Getenv("ALPACA_API_KEY_ID"); keyID != "" {
 		source := alpaca.New(keyID, os.Getenv("ALPACA_API_SECRET_KEY"))

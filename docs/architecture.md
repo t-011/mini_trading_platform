@@ -36,6 +36,12 @@ sequenceDiagram
 
 A cancel follows the same path. The engine answers `CANCELED` with the quantity it removed, and Go refunds `limit × removed` for a buy. If the order filled first, the engine answers `REJECTED` and the API returns 409.
 
+## Market data
+
+Every fill updates the stock's one-minute bar in the same transaction that records it (`bars_1min`, open/high/low/close/volume). After the commit, the fill goes out on an in-memory hub. WebSocket clients on `/v1/stream` subscribe to the stocks they want. The hub never blocks the trading path: a subscriber whose buffer is full is dropped.
+
+Public stocks get their bars from Alpaca's REST API (`internal/marketdata/alpaca`), behind a `Source` interface so another provider can replace it. Every minute the feed asks for each public stock's bars since the newest one stored. The first run goes back a year. It upserts what it gets and publishes the newest bar to the hub.
+
 ## Concurrency
 
 On the engine side, each stock runs on its own thread with its own book and its own pair of rings. The book has no locks, because only one thread touches it.

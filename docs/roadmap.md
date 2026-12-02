@@ -10,6 +10,8 @@ The project is a work in progress. This page lists what's done, what's next, and
 - Write-ahead log, with the books rebuilt on restart
 - Docker Compose stack with the engine pinned to its own core
 - Users, JWT auth, stocks, price bars, trade history, notes, portfolio
+- Live prices over a WebSocket, with one-minute bars for `MINI` built from its fills
+- Prices for the public stocks from Alpaca
 
 ## Next
 
@@ -17,10 +19,9 @@ The project is a work in progress. This page lists what's done, what's next, and
 
 ## Later
 
-- **Market data service.** Stream trades and prices over WebSockets: engine trades for our stocks, outside data for public ones.
 - **Backtesting service.** Users write a strategy, such as a 20-day moving average crossing a 50-day one, and run it on past prices to see returns, drawdown and Sharpe ratio. The work is heavy and bursty, so it runs on queued workers.
-- **Real market data** for the read-only public stocks, from a prices API.
 - **More stocks**, each on its own thread and core (`pthread_setaffinity_np`).
+- **Live public prices** from Alpaca's WebSocket instead of polling bars every minute.
 
 ## Known shortcuts
 
@@ -29,6 +30,11 @@ Recovery (details in [recovery.md](recovery.md)):
 - The WAL grows forever. Add book snapshots.
 - Events can be lost between the engine and Postgres. Add an event journal that Go can re-read by `seq`.
 - An order that never reached the engine stays open with its cash held. Add reconciliation on startup.
+
+Market data:
+
+- Answers to different orders can reach Postgres in a different order than the engine matched them, so a bar's close can be off by one trade within its minute.
+- The price feed makes one request per public stock per minute. With many stocks it will hit Alpaca's rate limit. Batch symbols per request.
 
 Broker:
 

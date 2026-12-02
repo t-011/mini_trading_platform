@@ -22,9 +22,22 @@ These routes are public.
 |---|---|---|---|
 | GET | `/v1/stocks` | `search`, `limit`, `offset` | `{"Stocks": [...]}` |
 | GET | `/v1/stocks/{id}` | | `{"Stock": {...}}` |
-| GET | `/v1/stocks/{id}/bars` | `interval` (`day`, `week`, `month`), `from`, `to` (`YYYY-MM-DD`) | `{"Bars": [...]}`, the last 30 days by default |
+| GET | `/v1/stocks/{id}/bars` | `interval` (`minute`, `hour`, `day`, `week`, `month`), `from`, `to` (`YYYY-MM-DD`, both inclusive) | `{"Bars": [{"Bucket", "Open", "High", "Low", "Close", "Volume"}]}`, the last 30 days by default |
 
 `limit` defaults to 50 and is clamped between 10 and 100.
+
+Bars come from two places. `MINI`'s bars are built from its fills on our exchange, one bar per minute. Public stocks' bars come from Alpaca, refreshed every minute while `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` are set.
+
+## Live prices
+
+`GET /v1/stream?stocks=<id>,<id>` upgrades to a WebSocket. It's public, takes 1 to 50 stock ids, and sends one JSON message per update:
+
+```json
+{"Type": "trade", "StockID": "<uuid>", "Trade": {"Price": 10005, "Qty": 3, "Side": "buy", "Time": "..."}}
+{"Type": "bar",   "StockID": "<uuid>", "Bar": {"Bucket": "...", "Open": 23010, "High": 23056, "Low": 22999, "Close": 23025, "Volume": 1200}}
+```
+
+`trade` is a fill on our exchange. `Side` is the side of the order that took liquidity. `bar` is a new one-minute bar for a public stock. The stream has no history, so load the history from `/bars` first. A client that falls 256 messages behind is disconnected with close code 1013 and should reconnect.
 
 ## Orders
 
@@ -71,7 +84,7 @@ Errors return `{"Error": "<message>"}`.
 
 | Status | When |
 |---|---|
-| 400 | bad body or field: side, quantity, price, interval, empty note, missing email or password |
+| 400 | bad body or field: side, quantity, price, interval, empty note, missing email or password, stream stock ids |
 | 401 | missing or invalid token, wrong email or password |
 | 404 | stock, order or trade not found, or it belongs to another user |
 | 409 | email already registered; cancelling an order that isn't open |

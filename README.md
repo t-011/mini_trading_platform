@@ -13,6 +13,8 @@ flowchart LR
     engine --> outring[[MINI.out ring]]
     outring -->|fills, acks| api
     engine -->|append| wal[(MINI.wal)]
+    alpaca[Alpaca] -->|1-min bars| api
+    api -->|WebSocket| client
 ```
 
 Only stocks listed on our exchange can be traded. Right now that's one stock, `MINI`. Other stocks in the database are read-only, for prices and charts.
@@ -48,7 +50,9 @@ curl -s $API/v1/cash -H "Authorization: Bearer $TOKEN"                  # 990000
 curl -s -X DELETE $API/v1/orders/1 -H "Authorization: Bearer $TOKEN"    # cancel, refunds the reservation
 ```
 
-The book starts empty, so a buy has nothing to fill against until someone sells. Market-maker bots that quote both sides are next on the [roadmap](docs/roadmap.md).
+The book starts empty, so a buy has nothing to fill against until someone sells. Market-maker bots that quote both sides are next on the [roadmap](docs/roadmap.md). Watch the trades live with any WebSocket client on `ws://localhost:8099/v1/stream?stocks=$MINI`.
+
+Prices for the public stocks (AAPL, MSFT, NVDA, AMZN, GOOGL, SPY) need free Alpaca keys in `.env`: `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`. On the first start the API loads a year of one-minute bars, then refreshes them every minute.
 
 `docker compose down -v` wipes the database and the engine's logs. Wipe both together, because order ids come from Postgres and the engine replays its log on startup.
 
@@ -69,6 +73,7 @@ internal/trading/    orders, reservations, fills, portfolio
 internal/api/        HTTP handlers and routes
 internal/users/      signup, login, refresh tokens
 internal/market/     stocks and price bars (read-only)
+internal/marketdata/ live price hub and the Alpaca price feed
 sql/schema/          goose migrations
 sql/queries/         sqlc queries (generated code in internal/database/)
 ```

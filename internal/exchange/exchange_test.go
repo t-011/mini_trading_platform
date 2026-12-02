@@ -205,3 +205,43 @@ func TestEngineRecoversAfterCrash(t *testing.T) {
 		t.Fatalf("cancel filled order after restart: %+v %v", events, err)
 	}
 }
+
+func TestClientAttachesToARunningEngine(t *testing.T) {
+	symbol := exchangetest.StartEngine(t, RingDir)
+	previousIn, err := attach[Request](filepath.Join(RingDir, symbol+".in"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	previousOut, err := attach[Event](filepath.Join(RingDir, symbol+".out"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for orderID := uint64(1); orderID <= 3; orderID++ {
+		previousIn.Push(Request{OrderID: orderID, Type: ReqNew, IsBuy: 1, Price: 100, Qty: 1})
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	spins := 0
+	for answered := 0; answered < 2 && time.Now().Before(deadline); {
+		if _, ok := previousOut.Pop(); ok {
+			answered++
+		} else {
+			idle(&spins)
+		}
+	}
+
+	client, err := Dial(symbol)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	events, err := client.Submit(ctx, 4, false, 100, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 || events[0].Type != EvFill || events[0].OrderID != 4 || events[0].MakerID != 1 ||
+		events[1].Type != EvAccepted || events[1].OrderID != 4 {
+		t.Fatalf("got %+v, want order 4's own fill against order 1, then its ACCEPTED", events)
+	}
+}

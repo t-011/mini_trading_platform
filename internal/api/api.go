@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/t-011/mini_trading_platform/internal/market"
+	"github.com/t-011/mini_trading_platform/internal/marketdata"
 	"github.com/t-011/mini_trading_platform/internal/trading"
 	"github.com/t-011/mini_trading_platform/internal/users"
 )
@@ -14,6 +15,7 @@ type Config struct {
 	Users   *users.Service
 	Market  *market.Service
 	Trading *trading.Service
+	Live    *marketdata.Hub
 }
 
 func NewHandler(cfg *Config) http.Handler {
@@ -30,6 +32,7 @@ func NewHandler(cfg *Config) http.Handler {
 	mux.HandleFunc("GET /v1/stocks", cfg.getStocks)
 	mux.HandleFunc("GET /v1/stocks/{id}", cfg.getStock)
 	mux.HandleFunc("GET /v1/stocks/{id}/bars", cfg.getBars)
+	mux.HandleFunc("GET /v1/stream", cfg.streamPrices)
 
 	// Orders on our exchange (auth required)
 	mux.Handle("POST /v1/orders", cfg.middlewareAuth(http.HandlerFunc(cfg.createOrder)))

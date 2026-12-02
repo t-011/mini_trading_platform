@@ -72,6 +72,19 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped # exits when the engine restarts, then dials the new rings
 
+  backtester:
+    build:
+      context: .
+      target: backtester
+    environment:
+      DB_URL: postgres://trading:trading@postgres:5432/trading?sslmode=disable
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      replicas: 2
+    restart: unless-stopped
+
 volumes:
   pgdata:
   # The engine's write-ahead logs. Order ids come from Postgres, so wipe both

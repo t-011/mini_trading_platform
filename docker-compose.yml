@@ -59,6 +59,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-${JWT_KEY:?set JWT_SECRET in .env}}
       MINI_EXCHANGE_DIR: /rings
       PPROF_ADDR: ":6060"
+      BOTS: "1"
       ALPACA_API_KEY_ID: ${ALPACA_API_KEY_ID:-}
       ALPACA_API_SECRET_KEY: ${ALPACA_API_SECRET_KEY:-}
     ports:

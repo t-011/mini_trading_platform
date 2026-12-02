@@ -13,13 +13,13 @@ import (
 )
 
 const getBarsByInterval = `-- name: GetBarsByInterval :many
-SELECT date_trunc($1, timestamp) AS bucket,          -- 'day','week','month'...
-        (array_agg(open  ORDER BY timestamp ASC ))[1] AS open,
-        max(high) AS high, min(low) AS low,
-        (array_agg(close ORDER BY timestamp DESC))[1] AS close,
-        sum(volume) AS volume
+SELECT date_trunc($1::text, timestamp)::timestamptz AS bucket,
+        ((array_agg(open  ORDER BY timestamp ASC ))[1])::bigint AS open,
+        max(high)::bigint AS high, min(low)::bigint AS low,
+        ((array_agg(close ORDER BY timestamp DESC))[1])::bigint AS close,
+        sum(volume)::bigint AS volume
     FROM bars_1min
-    WHERE stock_id = $2 
+    WHERE stock_id = $2
         AND timestamp >= $3 AND timestamp < $4
     GROUP BY bucket
     ORDER BY bucket
@@ -33,11 +33,11 @@ type GetBarsByIntervalParams struct {
 }
 
 type GetBarsByIntervalRow struct {
-	Bucket int64
-	Open   interface{}
-	High   interface{}
-	Low    interface{}
-	Close  interface{}
+	Bucket time.Time
+	Open   int64
+	High   int64
+	Low    int64
+	Close  int64
 	Volume int64
 }
 

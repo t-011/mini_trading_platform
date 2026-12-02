@@ -8,14 +8,13 @@ import (
 	"github.com/t-011/mini_trading_platform/internal/database"
 )
 
-// validInterval whitelists the date_trunc buckets we expose. Extend here (and
-// accept narrower from/to windows) if we ever add intraday intervals.
-var validInterval = map[string]bool{"day": true, "week": true, "month": true}
+// validInterval whitelists the date_trunc buckets we expose.
+var validInterval = map[string]bool{"minute": true, "hour": true, "day": true, "week": true, "month": true}
 
 type GetBarsInput struct {
 	StockID  uuid.UUID
 	From     string // "YYYY-MM-DD"; empty -> default window
-	To       string // "YYYY-MM-DD"; empty -> now
+	To       string // "YYYY-MM-DD", inclusive; empty -> now
 	Interval string // must be in validInterval
 }
 
@@ -26,7 +25,10 @@ func (s *Service) GetBars(ctx context.Context, in GetBarsInput) ([]database.GetB
 		return nil, ErrBadInterval
 	}
 
-	to := parseDate(in.To, time.Now())
+	to := time.Now()
+	if in.To != "" {
+		to = parseDate(in.To, to.AddDate(0, 0, -1)).AddDate(0, 0, 1)
+	}
 	from := parseDate(in.From, to.AddDate(0, 0, -30)) // default: last 30 days
 
 	return s.db.GetBarsByInterval(ctx, database.GetBarsByIntervalParams{
